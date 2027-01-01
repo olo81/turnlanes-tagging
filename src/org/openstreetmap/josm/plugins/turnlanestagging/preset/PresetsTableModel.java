@@ -37,7 +37,7 @@ public class PresetsTableModel extends AbstractTableModel {
     public Object getValueAt(int rowIndex, int columnIndex) {
         switch (columnIndex) {
             case 0:
-                return listBRoad.get(rowIndex).getName();
+                return tr(listBRoad.get(rowIndex).getName());
             case 1:
                 if (listBRoad.get(rowIndex).getName().equals("Unidirectional")) {
                     return String.valueOf(listBRoad.get(rowIndex).getLanesUnid().getLanes().size());
