@@ -15,15 +15,13 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
-import javax.swing.JLabel;
-import javax.swing.JToggleButton;
+import javax.swing.JSplitPane;
 import javax.swing.KeyStroke;
 
 import org.openstreetmap.josm.data.osm.OsmPrimitive;
@@ -31,7 +29,6 @@ import org.openstreetmap.josm.data.osm.Tag;
 import org.openstreetmap.josm.gui.ExtendedDialog;
 import org.openstreetmap.josm.gui.MainApplication;
 import org.openstreetmap.josm.gui.Notification;
-import org.openstreetmap.josm.gui.util.WindowGeometry;
 import org.openstreetmap.josm.gui.tagging.TagEditorModel;
 import org.openstreetmap.josm.plugins.turnlanestagging.bean.BLane;
 import org.openstreetmap.josm.plugins.turnlanestagging.bean.BLanes;
@@ -62,8 +59,8 @@ public class TurnLanesEditorDialog extends ExtendedDialog {
         return instance;
     }
 
-    public static final Dimension PREFERRED_SIZE = new Dimension(640, 620);
-    public static final Dimension MIN_SIZE = new Dimension(520, 440);
+    public static final Dimension PREFERRED_SIZE = new Dimension(750, 700);
+    public static final Dimension MIN_SIZE = new Dimension(630, 600);
     private TagEditor tagEditor = null;
     private BuildTurnLanes buildTurnLanes = null;
     private JButton jbOk = null;
@@ -78,46 +75,27 @@ public class TurnLanesEditorDialog extends ExtendedDialog {
         //Parameters for Dialog
         getContentPane().setLayout(new BorderLayout());
         setModal(false);
+        setSize(PREFERRED_SIZE);
         setTitle(tr("Turn Lanes Editor"));
-        setRememberWindowGeometry(getClass().getName() + ".geometry",
-                WindowGeometry.centerInWindow(MainApplication.getMainFrame(), PREFERRED_SIZE));
+        setLocation(90, 90);
+        pack();
         // Preset Panel
         JPanel pnlPresetGrid = buildPresetGridPanel();
         pnlPresetGrid.setBorder(BorderFactory.createEmptyBorder(0, 0, 5, 0));
         // Tag Panel
         JPanel pnlTagGrid = buildTagGridPanel();
+        //Split the Preset an dTag panel
+        JSplitPane splitPane = new JSplitPane(
+                JSplitPane.VERTICAL_SPLIT,
+                pnlPresetGrid,
+                pnlTagGrid
+        );
+
         setMinimumSize(MIN_SIZE);
-        getContentPane().add(pnlPresetGrid, BorderLayout.CENTER);
-
-        // one-line preview, collapsible tag table and buttons
-        JLabel preview = new JLabel(" ");
-        preview.setMinimumSize(new Dimension(0, 0));
-        JToggleButton showTags = new JToggleButton("\u25B8 " + tr("Tags"));
-        showTags.addActionListener(e -> {
-            pnlTagGrid.setVisible(showTags.isSelected());
-            showTags.setText((showTags.isSelected() ? "\u25BE " : "\u25B8 ") + tr("Tags"));
-            getContentPane().revalidate();
-        });
-        getModel().addTableModelListener(e -> {
-            String text = getModel().getTags().entrySet().stream()
-                    .filter(t -> t.getKey().startsWith("turn:lanes"))
-                    .map(t -> t.getKey() + "=" + t.getValue())
-                    .sorted()
-                    .collect(Collectors.joining("   "));
-            preview.setText(text.isEmpty() ? " " : text);
-            preview.setToolTipText(text.isEmpty() ? null : text);
-        });
-        pnlTagGrid.setPreferredSize(new Dimension(0, 160));
-        pnlTagGrid.setVisible(false);
-
-        JPanel previewRow = new JPanel(new BorderLayout(5, 0));
-        previewRow.add(preview, BorderLayout.CENTER);
-        previewRow.add(showTags, BorderLayout.LINE_END);
-        JPanel south = new JPanel(new BorderLayout());
-        south.add(previewRow, BorderLayout.NORTH);
-        south.add(pnlTagGrid, BorderLayout.CENTER);
-        south.add(buildButtonRowPanel(), BorderLayout.SOUTH);
-        getContentPane().add(south, BorderLayout.SOUTH);
+        splitPane.setOneTouchExpandable(true);
+        splitPane.setDividerLocation(380);
+        getContentPane().add(splitPane, BorderLayout.CENTER);
+        getContentPane().add(buildButtonRowPanel(), BorderLayout.SOUTH);
         getRootPane().registerKeyboardAction(cancelAction, KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
 
         this.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "clickButton");
