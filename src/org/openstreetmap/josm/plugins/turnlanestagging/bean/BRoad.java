@@ -137,7 +137,8 @@ public class BRoad implements Serializable {
     }
 
     public String turns() {
-        return lanesA.getLanes().size() + "-" + lanesA.getTagturns() + "-" +
+        return lanesA.getTagmaxspeed() + lanesB.getTagmaxspeed() + lanesC.getTagmaxspeed() +
+               lanesA.getLanes().size() + "-" + lanesA.getTagturns() + "-" +
                lanesB.getLanes().size() + "-" + lanesB.getTagturns() + "-" +
                lanesC.getLanes().size() + "-" + lanesC.getTagturns();
     }

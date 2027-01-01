@@ -5,6 +5,7 @@ import static org.openstreetmap.josm.tools.I18n.tr;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -30,6 +31,7 @@ import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
+import javax.swing.JToggleButton;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.border.BevelBorder;
 import javax.swing.border.SoftBevelBorder;
@@ -69,6 +71,8 @@ public class BuildTurnLanes extends JPanel {
     private JComboBox<String> jcBikeBoundary = null;
     private JCheckBox jcLaneMarkingsNo = null;
     private boolean syncingRoadOptions = false;
+    private JPanel pnlRoadOptions = null;
+    private JToggleButton jtbRoadOptions = null;
 
     //Main Content
     private JPanel pnlBuildTurnLanes = null;
@@ -256,6 +260,7 @@ public class BuildTurnLanes extends JPanel {
         jcDivider = new JComboBox<>(DIVIDER_OPTIONS);
         jcDivider.setToolTipText(tr("Axis road divider marking"));
         jcDivider.addActionListener(roadOptionsActionListener);
+        jcDivider.addActionListener(e -> updateRoadOptionsTitle());
         jpDividerOpt.add(jcDivider, BorderLayout.CENTER);
         gbc.gridx = 0;
         gbc.gridy = 1;
@@ -269,6 +274,7 @@ public class BuildTurnLanes extends JPanel {
         jcLaneMarkingsNo = new JCheckBox(tr("No lane markings"));
         jcLaneMarkingsNo.setToolTipText(tr("Set lane_markings=no (no painted lines)"));
         jcLaneMarkingsNo.addActionListener(roadOptionsActionListener);
+        jcLaneMarkingsNo.addActionListener(e -> updateRoadOptionsTitle());
         jpMarkingsOpt.add(jcLaneMarkingsNo);
         gbc.gridx = 2;
         gbc.gridy = 1;
@@ -283,6 +289,7 @@ public class BuildTurnLanes extends JPanel {
         jcCyclewayLeft = new JComboBox<>(CYCLEWAY_OPTIONS);
         jcCyclewayLeft.setToolTipText(tr("Set cycleway:left=* for the road"));
         jcCyclewayLeft.addActionListener(roadOptionsActionListener);
+        jcCyclewayLeft.addActionListener(e -> updateRoadOptionsTitle());
         jpCyclewayLeftOpt.add(jcCyclewayLeft, BorderLayout.CENTER);
         gbc.gridx = 0;
         gbc.gridy = 2;
@@ -297,6 +304,7 @@ public class BuildTurnLanes extends JPanel {
         jcCyclewayRight = new JComboBox<>(CYCLEWAY_OPTIONS);
         jcCyclewayRight.setToolTipText(tr("Set cycleway:right=* for the road"));
         jcCyclewayRight.addActionListener(roadOptionsActionListener);
+        jcCyclewayRight.addActionListener(e -> updateRoadOptionsTitle());
         jpCyclewayRightOpt.add(jcCyclewayRight, BorderLayout.CENTER);
         gbc.gridx = 0;
         gbc.gridy = 3;
@@ -318,6 +326,26 @@ public class BuildTurnLanes extends JPanel {
         gbc.weightx = 4;
         gbc.fill = GridBagConstraints.HORIZONTAL;
         pnlDirectionalOptions.add(jpBikeBoundaryOpt, gbc);
+        // Road options (all rows below the first one) are collapsible
+        GridBagLayout layout = (GridBagLayout) pnlDirectionalOptions.getLayout();
+        pnlRoadOptions = new JPanel(new GridBagLayout());
+        for (Component c : pnlDirectionalOptions.getComponents()) {
+            GridBagConstraints constraints = layout.getConstraints(c);
+            if (constraints.gridy > 0) {
+                pnlRoadOptions.add(c, constraints);
+            }
+        }
+        jtbRoadOptions = new JToggleButton();
+        jtbRoadOptions.addActionListener(e -> showRoadOptions(jtbRoadOptions.isSelected()));
+        GridBagConstraints row = new GridBagConstraints();
+        row.gridx = 0;
+        row.gridwidth = 3;
+        row.fill = GridBagConstraints.HORIZONTAL;
+        row.gridy = 1;
+        pnlDirectionalOptions.add(jtbRoadOptions, row);
+        row.gridy = 2;
+        pnlDirectionalOptions.add(pnlRoadOptions, row);
+        showRoadOptions(false);
         jrbUnidirectional.addActionListener(actionListenerUnidirectional);
         jrbBidirectional.addActionListener(actionListenerBidirectional);
         return pnlDirectionalOptions;
@@ -466,6 +494,7 @@ public class BuildTurnLanes extends JPanel {
                 } else {
                     if (listLastEditsRoads.get(i).getLanesUnid().getTagturns().equals(bRoad.getLanesUnid().getTagturns())
                             && listLastEditsRoads.get(i).getLanesUnid().getTagchanges().equals(bRoad.getLanesUnid().getTagchanges())
+                            && listLastEditsRoads.get(i).getLanesUnid().getTagmaxspeed().equals(bRoad.getLanesUnid().getTagmaxspeed())
                             && listLastEditsRoads.get(i).getDivider().equals(bRoad.getDivider())
                             && listLastEditsRoads.get(i).getLaneMarkings().equals(bRoad.getLaneMarkings())) {
                         listLastEditsRoads.remove(i);
@@ -550,6 +579,30 @@ public class BuildTurnLanes extends JPanel {
      *
      * @param road the road whose options should be reflected in the controls
      */
+    private void showRoadOptions(boolean show) {
+        jtbRoadOptions.setSelected(show);
+        pnlRoadOptions.setVisible(show);
+        updateRoadOptionsTitle();
+        revalidate();
+    }
+
+    private boolean hasRoadOptions() {
+        return jcLaneMarkingsNo.isSelected() || isSet(jcDivider) || isSet(jcCyclewayLeft) || isSet(jcCyclewayRight);
+    }
+
+    private static boolean isSet(JComboBox<String> combo) {
+        Object value = combo.getSelectedItem();
+        return value != null && !value.toString().isEmpty();
+    }
+
+    private void updateRoadOptionsTitle() {
+        if (jtbRoadOptions == null) {
+            return;
+        }
+        String arrow = jtbRoadOptions.isSelected() ? "\u25BE " : "\u25B8 ";
+        jtbRoadOptions.setText(arrow + tr("Road options") + (hasRoadOptions() ? " \u2022" : ""));
+    }
+
     private void syncRoadOptions(BRoad road) {
         syncingRoadOptions = true;
         try {
@@ -562,6 +615,8 @@ public class BuildTurnLanes extends JPanel {
         } finally {
             syncingRoadOptions = false;
         }
+        // open the section when the road already uses one of these options
+        showRoadOptions(jtbRoadOptions.isSelected() || hasRoadOptions());
     }
 
     public List<BRoad> getListLastEditsRoads() {

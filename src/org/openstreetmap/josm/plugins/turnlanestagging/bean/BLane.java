@@ -14,6 +14,7 @@ public class BLane implements Serializable {
     private String change = "";
     private String type; //backward, fordward, both_ways
     private String bicycle = ""; // bicycle:lanes value ("", "no" or "designated")
+    private String maxspeed = ""; // maxspeed:lanes value
     private String vehicle = ""; // vehicle:lanes value ("" or "no")
 
     public BLane() {
@@ -91,6 +92,14 @@ public class BLane implements Serializable {
      *
      * @return {@code ""} (yes) or {@code "no"}
      */
+    public String getMaxspeed() {
+        return maxspeed;
+    }
+
+    public void setMaxspeed(String maxspeed) {
+        this.maxspeed = maxspeed;
+    }
+
     public String getVehicle() {
         return vehicle;
     }

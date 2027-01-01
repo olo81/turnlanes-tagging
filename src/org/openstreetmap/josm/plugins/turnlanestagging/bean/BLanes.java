@@ -61,6 +61,18 @@ public class BLanes implements Serializable {
         return tagturns;
     }
 
+    public String getTagmaxspeed() {
+        return lanes.stream().map(BLane::getMaxspeed).collect(java.util.stream.Collectors.joining("|"));
+    }
+
+    /** Sets maxspeed:lanes values on the existing lanes. */
+    public void setStringMaxspeed(String value) {
+        String[] values = value.split("\\|", -1);
+        for (int i = 0; i < Math.min(values.length, lanes.size()); i++) {
+            lanes.get(i).setMaxspeed(values[i]);
+        }
+    }
+
     public String getTagchanges() {
         String tagchanges = "";
         for (int i = 0; i < lanes.size(); i++) {
@@ -208,6 +220,9 @@ public class BLanes implements Serializable {
             String vehicle = vehicles != null ? normalizeVehicle(vehicles[i])
                     : (previous != null ? previous.getVehicle() : "");
             BLane lane = new BLane(type, position, turn, change);
+            if (previous != null) {
+                lane.setMaxspeed(previous.getMaxspeed());
+            }
             lane.setBicycle(bicycle);
             lane.setVehicle(vehicle);
             result.add(lane);

@@ -1,6 +1,8 @@
 // License: GPL. For details, see LICENSE file.
 package org.openstreetmap.josm.plugins.turnlanestagging.buildturnlanes;
 
+import static org.openstreetmap.josm.tools.I18n.tr;
+
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -161,7 +163,7 @@ public class TurnSelection extends JPanel {
         bicycle.addActionListener(new BicycleListener());
         noVehicle.addActionListener(new VehicleListener());
 
-        jPOptions.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "Lane " + bLine.getPosition(),
+        jPOptions.setBorder(javax.swing.BorderFactory.createTitledBorder(null, tr("Lane {0}", bLine.getPosition()),
                 TitledBorder.CENTER, TitledBorder.DEFAULT_POSITION, new Font("Abyssinica SIL", 0, 11), Color.gray));
         lblChange = new JLabel(" ", JLabel.CENTER);
         lblChange.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 10));
@@ -179,13 +181,30 @@ public class TurnSelection extends JPanel {
     private JPanel buildChangePanel() {
         pnlChange = new JPanel(new BorderLayout(5, 0));
         JPanel row1 = new JPanel(new BorderLayout(5, 0));
-        row1.add(new JLabel("Change"), BorderLayout.WEST);
+        row1.add(new JLabel(tr("Change")), BorderLayout.WEST);
         row1.add(change, BorderLayout.CENTER);
         JPanel row2 = new JPanel(new BorderLayout(5, 0));
-        row2.add(new JLabel("Bicycle"), BorderLayout.WEST);
+        row2.add(new JLabel(tr("Bicycle")), BorderLayout.WEST);
         row2.add(bicycle, BorderLayout.CENTER);
+        JComboBox<String> speed = new JComboBox<>(
+                new String[] {"", "30", "40", "50", "60", "70", "80", "90", "100", "120", "140"});
+        speed.setEditable(true);
+        speed.setSelectedItem(bLine.getMaxspeed());
+        speed.addActionListener(e -> {
+            Object selected = speed.getSelectedItem();
+            String value = selected == null ? "" : selected.toString().trim();
+            if (!value.equals(bLine.getMaxspeed())) {
+                bLine.setMaxspeed(value);
+                // same path as the change:lanes value, so the tags get rewritten
+                firePropertyChange(CHANGE_CHANGED, null, bLine);
+            }
+        });
+        JPanel row3 = new JPanel(new BorderLayout(5, 0));
+        row3.add(new JLabel(tr("Speed limit")), BorderLayout.WEST);
+        row3.add(speed, BorderLayout.CENTER);
+        pnlChange.add(row3, BorderLayout.SOUTH);
         JPanel pnlVeh = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 2, 0));
-        pnlVeh.add(new JLabel("No veh."));
+        pnlVeh.add(new JLabel(tr("No veh.")));
         pnlVeh.add(noVehicle);
         row2.add(pnlVeh, BorderLayout.EAST);
         pnlChange.add(row1, BorderLayout.NORTH);
